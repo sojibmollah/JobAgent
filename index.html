@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoleCraft AI | Multi-Source Job Portal & AI CV Tailor</title>
+  <meta name="description"
+    content="AI-Powered Job Aggregator and Dynamic CV Tailoring Platform. Pull jobs from top websites, analyze ATS compatibility, and automatically optimize your resume for each role.">
+
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/resume-templates.css">
+
+  <!-- Firebase v10 CDN (optional live cloud sync) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+
+<body>
+
+  <!-- Ambient Glow Background -->
+  <div class="bg-mesh-glow"></div>
+
+  <!-- Header Navigation -->
+  <header class="app-header">
+    <div class="brand-container" onclick="window.rolecraft.switchTab('jobs')">
+      <div class="brand-logo">✨</div>
+      <div style="display: flex; align-items: baseline; gap: 8px;">
+        <span class="brand-title">Sajib's Job Agent</span>
+        <span class="brand-badge">Project Ai</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-btn active" data-tab="jobs" onclick="window.rolecraft.switchTab('jobs')">
+        🔍 Job Portal
+      </button>
+      <button class="nav-tab-btn" data-tab="builder" onclick="window.rolecraft.switchTab('builder')">
+        📄 Master CV
+      </button>
+      <button class="nav-tab-btn" data-tab="preview" onclick="window.rolecraft.switchTab('preview')">
+        👁️ Live Resume & PDF
+      </button>
+      <button class="nav-tab-btn" data-tab="tracker" onclick="window.rolecraft.switchTab('tracker')">
+        📊 Tracker & Kanban
+      </button>
+      <button class="nav-tab-btn" data-tab="gcp" onclick="window.rolecraft.switchTab('gcp')">
+        ☁️ GCP Setup
+      </button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <!-- Cloud Connection Status Indicator -->
+      <button class="cloud-status-btn" onclick="window.rolecraft.openCloudSettingsModal()"
+        title="Cloud & Firebase Settings">
+        <span id="cloud-status-badge" class="status-dot demo"></span>
+        <span id="cloud-status-text">GCP Sandbox</span>
+      </button>
+
+      <!-- Theme Switcher -->
+      <button id="theme-toggle-btn" class="btn btn-ghost btn-icon-only" title="Toggle Theme">
+        🌓
+      </button>
+
+      <!-- Auth Profile Button -->
+      <button id="auth-user-btn" class="btn btn-secondary btn-sm" onclick="window.rolecraft.openCloudSettingsModal()">
+        👤 Sign In
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="main-wrapper">
+
+    <!-- =====================================================================
+         TAB 1: JOB EXPLORER & MULTI-SOURCE AGGREGATOR
+         ===================================================================== -->
+    <section id="view-jobs" class="tab-view active">
+      <!-- Hero Section -->
+      <div class="hero-section">
+        <div class="hero-pill">⚡ Multi-Source Aggregator & Dynamic ATS Optimizer</div>
+        <h1 class="hero-title">
+          Find Your Next Role. <br>
+          <span class="gradient-text">Tailor Your CV in One Click.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Pull job listings from LinkedIn, Indeed, RemoteOK, and custom links. RoleCraft AI analyzes requirements and
+          customizes your resume to guarantee top ATS match scores.
+        </p>
+
+        <!-- Live Metrics Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-value">5+</span>
+            <span class="stat-label">Job Sources Connected</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">95%+</span>
+            <span class="stat-label">Avg ATS Match Target</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">1-Click</span>
+            <span class="stat-label">STAR Resume Rewriting</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">Firestore</span>
+            <span class="stat-label">Native Database</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filters Control Panel -->
+      <div class="search-control-panel">
+        <div class="search-bar-row">
+          <div class="search-input-wrapper">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="search-input"
+              placeholder="Search by role title, tech stack (e.g. React, Python, GCP), company, or keyword...">
+          </div>
+          <button class="btn btn-primary" onclick="window.rolecraft.resetFilters()">Search</button>
+        </div>
+
+        <div class="filter-tags-row">
+          <div class="filter-group">
+            <span
+              style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); margin-right: 4px;">SOURCE:</span>
+            <button class="source-filter-btn active" data-source="all"
+              onclick="window.rolecraft.filterBySource('all')">All Sources</button>
+            <button class="source-filter-btn" data-source="remoteok"
+              onclick="window.rolecraft.filterBySource('remoteok')">RemoteOK</button>
+            <button class="source-filter-btn" data-source="linkedin"
+              onclick="window.rolecraft.filterBySource('linkedin')">LinkedIn</button>
+            <button class="source-filter-btn" data-source="indeed"
+              onclick="window.rolecraft.filterBySource('indeed')">Indeed</button>
+            <button class="source-filter-btn" data-source="arbeitnow"
+              onclick="window.rolecraft.filterBySource('arbeitnow')">ArbeitNow</button>
+            <button class="source-filter-btn" data-source="glassdoor"
+              onclick="window.rolecraft.filterBySource('glassdoor')">Glassdoor</button>
+            <button class="source-filter-btn" data-source="github"
+              onclick="window.rolecraft.filterBySource('github')">GitHub</button>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <label
+              style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="remote-only-checkbox" onchange="window.rolecraft.toggleRemoteFilter()">
+              🌐 Remote Only
+            </label>
+          </div>
+        </div>
+
+        <!-- Custom Job Importer Bar -->
+        <div class="import-job-bar">
+          <span style="font-size: 1.1rem;">📥</span>
+          <input type="text" id="import-job-input"
+            placeholder="Paste any Job URL or Job Description text here and press Enter to import & tailor...">
+          <button class="btn btn-secondary btn-sm" onclick="window.rolecraft.importCustomJob()">+ Import &
+            Parse</button>
+        </div>
+      </div>
+
+      <!-- Jobs Grid -->
+      <div id="jobs-container" class="jobs-grid">
+        <!-- Rendered dynamically by uiRenderer.js -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 2: MASTER CV BUILDER
+         ===================================================================== -->
+    <section id="view-builder" class="tab-view">
+      <div id="cv-builder-container"
+        style="background: var(--bg-surface); border: var(--glass-border); border-radius: var(--radius-xl); padding: var(--space-xl); box-shadow: var(--shadow-md);">
+        <!-- Rendered dynamically by uiRenderer.js -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: LIVE RESUME PREVIEW & PDF EXPORT
+         ===================================================================== -->
+    <section id="view-preview" class="tab-view">
+      <div
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg); flex-wrap: wrap; gap: var(--space-sm);">
+        <div>
+          <h2 style="font-size: 1.5rem; font-weight: 800;">Live Resume Preview & PDF Studio</h2>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">Choose an ATS-compliant template and export your
+            role-tailored resume to PDF.</p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-secondary btn-sm template-btn active" data-template="template-modern"
+            onclick="window.rolecraft.setResumeTemplate('template-modern')">Modern Minimalist</button>
+          <button class="btn btn-secondary btn-sm template-btn" data-template="template-executive"
+            onclick="window.rolecraft.setResumeTemplate('template-executive')">Executive Tech</button>
+          <button class="btn btn-secondary btn-sm template-btn" data-template="template-serif"
+            onclick="window.rolecraft.setResumeTemplate('template-serif')">Elegant Serif</button>
+          <button class="btn btn-primary btn-sm" onclick="window.rolecraft.printResumePdf()">🖨️ Export PDF /
+            Print</button>
+        </div>
+      </div>
+
+      <div class="resume-preview-wrapper">
+        <div id="resume-sheet" class="resume-sheet template-modern">
+          <!-- Rendered dynamically by uiRenderer.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 4: KANBAN APPLICATION TRACKER
+         ===================================================================== -->
+    <section id="view-tracker" class="tab-view">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+        <div>
+          <h2 style="font-size: 1.5rem; font-weight: 800;">Job Application Pipeline</h2>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">Drag and drop applications across hiring stages.
+            Stored in Firestore collection: <code
+              style="font-family: var(--font-mono); color: var(--primary);">users/{userId}/applications</code></p>
+        </div>
+      </div>
+
+      <div id="kanban-container" class="kanban-board">
+        <!-- Rendered dynamically by uiRenderer.js -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 5: GCP & CLOUD SETUP ARCHITECTURE (PHASE 1)
+         ===================================================================== -->
+    <section id="view-gcp" class="tab-view">
+      <div class="gcp-setup-card">
+        <div
+          style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); margin-bottom: var(--space-md);">
+          <div>
+            <span class="hero-pill">Phase 1 Architecture</span>
+            <h2 style="font-size: 1.7rem; font-weight: 800;">Google Cloud Platform & Firebase Setup</h2>
+            <p style="color: var(--text-secondary); font-size: 0.92rem; max-width: 700px;">
+              Overview of the GCP APIs, Cloud Firestore native collections, Vertex AI LLM configuration, and Firebase
+              Authentication integrated into RoleCraft AI.
+            </p>
+          </div>
+          <button class="btn btn-accent btn-sm" onclick="window.rolecraft.seedFirestoreJobs()">🌱 Seed Firestore
+            Normalized Jobs</button>
+        </div>
+
+        <div class="gcp-steps-list">
+          <div class="gcp-step-item">
+            <div class="step-num">1</div>
+            <div style="flex: 1;">
+              <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 4px;">GCP Enabled APIs</h4>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Automated setup via <code
+                  style="font-family: var(--font-mono); color: var(--primary);">scripts/setup-gcp.ps1</code> or <code
+                  style="font-family: var(--font-mono); color: var(--primary);">terraform/main.tf</code>:</p>
+              <div class="code-box">
+                • aiplatform.googleapis.com (Vertex AI Gemini LLMs & Embeddings)
+                • firestore.googleapis.com (Cloud Firestore Native Mode Database)
+                • run.googleapis.com (Cloud Run for Serverless Microservices)
+                • cloudbuild.googleapis.com (Cloud Build CI/CD)
+                • identitytoolkit.googleapis.com (Firebase Authentication)</div>
+            </div>
+          </div>
+
+          <div class="gcp-step-item">
+            <div class="step-num">2</div>
+            <div style="flex: 1;">
+              <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 4px;">Firestore Two Main Collections Schema
+              </h4>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Production database structure with security
+                rules:</p>
+              <div class="code-box">
+                1. users/{userId}/master_cv
+                └── Document: 'profile' (personalInfo, summary, experience, skills, projects)
+                2. jobs/{jobId}
+                └── Normalized fields (title, company, extractedSkills, atsKeywords, salary, source)</div>
+            </div>
+          </div>
+
+          <div class="gcp-step-item">
+            <div class="step-num">3</div>
+            <div style="flex: 1;">
+              <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 4px;">1-Click GCP Setup Commands</h4>
+              <div class="code-box">
+                # Run PowerShell setup automation script:
+                .\scripts\setup-gcp.ps1 -ProjectId "your-gcp-project-id" -Region "us-central1"
+
+                # Or deploy declarative Terraform:
+                cd terraform && terraform init && terraform apply</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: AI TAILOR STUDIO
+       ===================================================================== -->
+  <div id="tailor-modal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 960px;">
+      <div class="modal-header">
+        <div class="modal-title">✨ RoleCraft AI CV Tailoring Studio</div>
+        <button class="btn btn-ghost btn-sm btn-icon-only"
+          onclick="window.rolecraft.closeModal('tailor-modal')">✕</button>
+      </div>
+      <div id="tailor-modal-body" class="modal-body">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="window.rolecraft.closeModal('tailor-modal')">Close</button>
+        <button class="btn btn-primary btn-sm" onclick="window.rolecraft.applyTailoredCvAndPreview()">🚀 Apply to Resume
+          & View PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: JOB DETAILS
+       ===================================================================== -->
+  <div id="job-details-modal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 720px;">
+      <div class="modal-header">
+        <div class="modal-title">💼 Job Posting Details</div>
+        <button class="btn btn-ghost btn-sm btn-icon-only"
+          onclick="window.rolecraft.closeModal('job-details-modal')">✕</button>
+      </div>
+      <div id="job-details-modal-body" class="modal-body">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: CLOUD & AUTH SETTINGS
+       ===================================================================== -->
+  <div id="cloud-modal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 600px;">
+      <div class="modal-header">
+        <div class="modal-title">☁️ Cloud & AI Integration Settings</div>
+        <button class="btn btn-ghost btn-sm btn-icon-only"
+          onclick="window.rolecraft.closeModal('cloud-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group" style="margin-bottom: var(--space-lg);">
+          <label class="form-label">Google Gemini / Vertex AI API Key (Optional)</label>
+          <input type="password" id="gemini-api-key-input" class="form-input" placeholder="AIzaSy...">
+          <small style="color: var(--text-muted); font-size: 0.78rem; margin-top: 4px;">
+            Leave blank to use the built-in Intelligent Heuristic Engine (100% free, offline, instant).
+          </small>
+        </div>
+
+        <div
+          style="margin-bottom: var(--space-lg); padding: var(--space-md); background: var(--bg-surface-elevated); border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <h4 style="font-size: 0.92rem; font-weight: 700; margin-bottom: 8px;">🔥 Firebase Authentication</h4>
+          <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">
+            Sign in to sync your master CV and job applications directly with your GCP Firestore database.
+          </p>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-primary btn-sm"
+          onclick="window.rolecraft.signInWithGoogle()">🌐 Sign in with Google</button>
+        <button class="btn btn-secondary btn-sm"
+          onclick="window.rolecraft.signInDemo()">👤 Demo Account</button>
+      </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="window.rolecraft.closeModal('cloud-modal')">Cancel</button>
+        <button class="btn btn-primary btn-sm" onclick="window.rolecraft.saveCloudSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Application Bootstrap (Standard script for seamless file:// and http:// execution) -->
+  <script src="js/app.js"></script>
+</body>
+
+</html>
