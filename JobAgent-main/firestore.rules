@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user is accessing their own data
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // 1. User Master CV Collection
+    // Schema: users/{userId}/master_cv
+    match /users/{userId}/master_cv/{document=**} {
+      allow read, write: if isOwner(userId);
+    }
+    
+    // 2. User Application Pipeline & Tailored CVs
+    // Schema: users/{userId}/applications/{appId}
+    match /users/{userId}/applications/{appId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // 3. Normalized Jobs Collection
+    // Schema: jobs/{jobId}
+    match /jobs/{jobId} {
+      // Any user (even unauthenticated) can view public job listings
+      allow read: if true;
+      // Writing/updating jobs allowed for authenticated scrapers/admins
+      allow create, update: if isAuthenticated();
+      allow delete: if isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    // Default deny all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

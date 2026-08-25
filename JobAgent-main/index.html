@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobAgent | Md Safiqul's IT Administrator Job Portal</title>
+  <meta name="description"
+    content="Personal job search and application management system for IT Administrator, Windows Server, Active Directory, and Microsoft 365 roles (Bremen / Hamburg / Remote).">
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/resume-templates.css">
+
+  <!-- Firebase v10 CDN (Optional Cloud Sync) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+
+<body>
+
+  <!-- Ambient Glow Background -->
+  <div class="bg-mesh-glow"></div>
+
+  <!-- Header Navigation -->
+  <header class="app-header">
+    <div class="brand-container" onclick="window.jobAgent.switchTab('today')">
+      <div class="brand-logo">⚡</div>
+      <div style="display: flex; align-items: baseline; gap: 8px;">
+        <span class="brand-title">JobAgent</span>
+        <span class="brand-badge">Md Safiqul • Uni Bremen</span>
+      </div>
+    </div>
+
+    <!-- 5 Core Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-btn active" data-tab="today" onclick="window.jobAgent.switchTab('today')">
+        🎯 Today / Focus
+      </button>
+      <button class="nav-tab-btn" data-tab="jobs" onclick="window.jobAgent.switchTab('jobs')">
+        🔍 Job Feed <span id="nav-badge-new" class="nav-badge-count">0</span>
+      </button>
+      <button class="nav-tab-btn" data-tab="pipeline" onclick="window.jobAgent.switchTab('pipeline')">
+        📊 Pipeline
+      </button>
+      <button class="nav-tab-btn" data-tab="workspace" onclick="window.jobAgent.switchTab('workspace')">
+        📝 Doc Studio
+      </button>
+      <button class="nav-tab-btn" data-tab="profile" onclick="window.jobAgent.switchTab('profile')">
+        👤 Master Profile
+      </button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.openManualAddModal()">
+        ➕ Add Job
+      </button>
+      <button id="theme-toggle-btn" class="btn btn-ghost btn-icon-only" title="Toggle Theme" onclick="window.jobAgent.toggleTheme()">
+        🌓
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="main-wrapper">
+
+    <!-- =====================================================================
+         VIEW 1: TODAY / FOCUS DASHBOARD
+         ===================================================================== -->
+    <section id="view-today" class="tab-view active">
+      <div class="today-container">
+        
+        <!-- Today Header -->
+        <div class="today-header">
+          <div>
+            <h1 class="today-greeting">Guten Tag, Safiqul 👋</h1>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+              Here is your actionable job search focus for today. Commute Target: <strong>≤200km Bremen/Hamburg</strong> or <strong>Remote</strong>.
+            </p>
+          </div>
+          <div class="today-date-badge">
+            <span id="live-date-text">Loading date...</span>
+          </div>
+        </div>
+
+        <!-- Priority Action Required Banner -->
+        <div id="today-action-banner" class="action-banner">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <!-- Active Pipeline Radar -->
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: var(--space-sm); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">
+            Pipeline Radar
+          </h3>
+          <div id="today-radar-grid" class="radar-grid">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- Fast Ingest Box -->
+        <div class="quick-ingest-panel">
+          <div class="quick-ingest-title">
+            <span>📥 Direct Job Ingestion</span>
+            <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-secondary);">(Paste any LinkedIn, StepStone, or Career link, or raw text)</span>
+          </div>
+          <div class="quick-ingest-row">
+            <input type="text" id="quick-ingest-input" class="quick-ingest-input"
+              placeholder="e.g., https://linkedin.com/jobs/view/... or paste job description...">
+            <button class="btn btn-primary" onclick="window.jobAgent.handleQuickIngest()">
+              + Ingest & Parse
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 2: JOB FEED & RAPID TRIAGE
+         ===================================================================== -->
+    <section id="view-jobs" class="tab-view">
+      
+      <!-- Triage Controls & Shortcut Banner -->
+      <div class="triage-controls-banner">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-weight: 700; font-size: 1.1rem;">⚡ Rapid Triage Mode</span>
+          <span style="font-size: 0.82rem; color: var(--text-secondary);">Sort by relevance to M365 & Web Dev profile</span>
+        </div>
+        <div class="shortcut-pill-group">
+          <span class="shortcut-pill"><span class="kbd-badge">1</span> Interested ★</span>
+          <span class="shortcut-pill"><span class="kbd-badge">2</span> Save for Later ⏳</span>
+          <span class="shortcut-pill"><span class="kbd-badge">3</span> Dismiss ✕</span>
+        </div>
+      </div>
+
+      <!-- Feed Filters Bar -->
+      <div class="feed-filters-bar">
+        <button class="filter-pill-btn active" data-filter="all" onclick="window.jobAgent.setFeedFilter('all')">
+          All Matches
+        </button>
+        <button class="filter-pill-btn" data-filter="bremen" onclick="window.jobAgent.setFeedFilter('bremen')">
+          📍 Bremen Local (≤30km)
+        </button>
+        <button class="filter-pill-btn" data-filter="hamburg" onclick="window.jobAgent.setFeedFilter('hamburg')">
+          📍 Hamburg / Hannover (≤200km)
+        </button>
+        <button class="filter-pill-btn" data-filter="remote" onclick="window.jobAgent.setFeedFilter('remote')">
+          🌐 100% Remote
+        </button>
+        <button class="filter-pill-btn" data-filter="m365" onclick="window.jobAgent.setFeedFilter('m365')">
+          ☁️ Microsoft 365
+        </button>
+        <button class="filter-pill-btn" data-filter="dev" onclick="window.jobAgent.setFeedFilter('dev')">
+          🖥️ Windows Server / AD / IT Admin
+        </button>
+        <div style="margin-left: auto; display: flex; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.refreshFeed()">
+            🔄 Aggregate New Postings
+          </button>
+        </div>
+      </div>
+
+      <!-- Jobs Grid -->
+      <div id="jobs-grid-container" class="jobs-grid">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 3: APPLICATION PIPELINE (KANBAN & TRACKER)
+         ===================================================================== -->
+    <section id="view-pipeline" class="tab-view">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg); flex-wrap: wrap; gap: var(--space-sm);">
+        <div>
+          <h2 style="font-size: 1.5rem; font-weight: 800; font-family: 'Outfit', var(--font-sans);">Application Lifecycle Pipeline</h2>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">
+            Track progress from initial save to final contract. Never miss a 10-day follow-up.
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.exportData()">
+            💾 Backup Data (JSON)
+          </button>
+        </div>
+      </div>
+
+      <!-- Kanban Columns -->
+      <div id="kanban-pipeline-container" class="kanban-board">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 4: DOCUMENT STUDIO & WORKSPACE
+         ===================================================================== -->
+    <section id="view-workspace" class="tab-view">
+      <div class="workspace-container">
+        
+        <div class="workspace-header">
+          <div>
+            <span class="brand-badge" id="ws-badge-status">Application Studio</span>
+            <h2 id="ws-job-title" style="font-size: 1.45rem; font-weight: 800; margin-top: 4px;">
+              Select an Application to Generate Tailored Documents
+            </h2>
+            <p id="ws-job-company" style="color: var(--text-secondary); font-size: 0.9rem;">
+              Choose an active application from the pipeline or click "Prepare" on any job card.
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <select id="ws-app-selector" class="form-input" style="padding: 6px 12px; width: 240px;" onchange="window.jobAgent.selectWorkspaceApp(this.value)">
+              <!-- Options populated dynamically -->
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="window.jobAgent.generateAiDocuments()">
+              ✨ Regenerate / Tailor Docs
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.printDocument()">
+              🖨️ Export PDF / Print
+            </button>
+          </div>
+        </div>
+
+        <div class="workspace-split-pane">
+          
+          <!-- Left: Job Details & Matching Keywords -->
+          <div class="workspace-job-pane" id="ws-job-pane">
+            <h3 style="font-size: 1rem; font-weight: 700; border-bottom: var(--glass-border); padding-bottom: 8px;">
+              📋 Job Requirements & Match Breakdown
+            </h3>
+            <div id="ws-job-details-content">
+              <p style="color: var(--text-secondary); font-size: 0.9rem;">No job selected. Click on any job in the feed to tailor.</p>
+            </div>
+          </div>
+
+          <!-- Right: Document Studio (Anschreiben & CV) -->
+          <div class="workspace-studio-pane">
+            
+            <div class="studio-toolbar">
+              <div class="doc-toggle-group">
+                <button class="doc-toggle-btn active" id="btn-doc-anschreiben" onclick="window.jobAgent.switchDocTab('anschreiben')">
+                  ✉️ German Anschreiben (DIN 5008)
+                </button>
+                <button class="doc-toggle-btn" id="btn-doc-cv" onclick="window.jobAgent.switchDocTab('cv')">
+                  📄 Tailored ATS CV
+                </button>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 4px;">
+                  Tone:
+                  <select id="doc-tone-select" class="form-input" style="padding: 3px 8px; font-size: 0.78rem;" onchange="window.jobAgent.updateDocumentTone(this.value)">
+                    <option value="formal">Formal (Sehr geehrte Damen und Herren - Sie)</option>
+                    <option value="modern">Modern (Hallo Team / Du)</option>
+                    <option value="english">English (Professional)</option>
+                  </select>
+                </label>
+                <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.copyDocText()">
+                  📋 Copy Clean Text
+                </button>
+              </div>
+            </div>
+
+            <!-- Preview Area -->
+            <div class="doc-preview-area" id="doc-preview-container">
+              <!-- Rendered dynamically -->
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 5: MASTER PROFILE & KNOWLEDGE BASE
+         ===================================================================== -->
+    <section id="view-profile" class="tab-view">
+      <div class="profile-container">
+        
+        <div class="profile-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg); flex-wrap: wrap; gap: var(--space-sm);">
+            <div>
+              <span class="hero-pill">Master Career Base</span>
+              <h2 style="font-size: 1.6rem; font-weight: 800; font-family: 'Outfit', var(--font-sans);">Md Safiqul Islam Mollah • Profile & Skill Matrix</h2>
+              <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                Verified foundation used by the AI engine to generate tailored applications without hallucination.
+              </p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="window.jobAgent.saveProfileEdits()">
+              💾 Save Profile Updates
+            </button>
+          </div>
+
+          <!-- Personal Data Row -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-xl);">
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">Full Name</label>
+              <input type="text" id="prof-name" class="quick-ingest-input" style="width:100%; margin-top: 4px;" value="Md Safiqul Islam Mollah">
+            </div>
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">Current Status</label>
+              <input type="text" id="prof-status" class="quick-ingest-input" style="width:100%; margin-top: 4px;" value="M.Sc. Digital Media Informatics @ Universität Bremen (2024–Present)">
+            </div>
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">Target Position</label>
+              <input type="text" id="prof-target" class="quick-ingest-input" style="width:100%; margin-top: 4px;" value="IT Administrator | Windows Server, Active Directory & Microsoft 365">
+            </div>
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">Location & Commute</label>
+              <input type="text" id="prof-location" class="quick-ingest-input" style="width:100%; margin-top: 4px;" value="Bremen, Germany (Max 200km / Hamburg / Remote)">
+            </div>
+          </div>
+
+          <!-- Skills Matrices -->
+          <div class="profile-section-title">⚡ Core Skill Matrix (Relevance Engine Tags)</div>
+          
+          <div class="skills-category-block">
+            <div class="skills-category-label">Server & Active Directory</div>
+            <div class="skills-chip-list" id="prof-skills-serverad">
+              <span class="skill-tag-badge">Windows Server 2012–2022 Administration</span>
+              <span class="skill-tag-badge">Active Directory (Users, Groups, Group Policy)</span>
+              <span class="skill-tag-badge">Azure AD Sync / SSO</span>
+              <span class="skill-tag-badge">Hyper-V & VMware Exposure</span>
+              <span class="skill-tag-badge">Veeam Backup for Microsoft 365</span>
+            </div>
+          </div>
+
+          <div class="skills-category-block" style="margin-top: var(--space-md);">
+            <div class="skills-category-label">Microsoft 365</div>
+            <div class="skills-chip-list" id="prof-skills-m365">
+              <span class="skill-tag-badge">Exchange Online</span>
+              <span class="skill-tag-badge">Microsoft Teams</span>
+              <span class="skill-tag-badge">SharePoint Online</span>
+              <span class="skill-tag-badge">OneDrive</span>
+              <span class="skill-tag-badge">Microsoft Intune</span>
+              <span class="skill-tag-badge">Purview & Defender</span>
+              <span class="skill-tag-badge">Exchange Online Protection (EOP)</span>
+            </div>
+          </div>
+
+          <div class="skills-category-block" style="margin-top: var(--space-md);">
+            <div class="skills-category-label">Support & Networking</div>
+            <div class="skills-chip-list" id="prof-skills-support">
+              <span class="skill-tag-badge">Level 1/2 IT Support & Troubleshooting</span>
+              <span class="skill-tag-badge">Mikrotik, VPN, DHCP</span>
+              <span class="skill-tag-badge">Multi-OS Support (Windows/macOS/Android/iOS)</span>
+              <span class="skill-tag-badge">Litigation Support & Compliance</span>
+              <span class="skill-tag-badge">IT Team Leadership</span>
+            </div>
+          </div>
+
+          <div class="skills-category-block" style="margin-top: var(--space-md);">
+            <div class="skills-category-label">Languages</div>
+            <div class="skills-chip-list" id="prof-skills-lang">
+              <span class="skill-tag-badge">English (Fluent, IELTS 6.5)</span>
+              <span class="skill-tag-badge">German (A2)</span>
+              <span class="skill-tag-badge">Bengali (Native)</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: JOB DETAILS & QUICK ACTIONS
+       ===================================================================== -->
+  <div id="job-details-modal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 780px;">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-job-title">💼 Job Posting</div>
+        <button class="btn btn-ghost btn-sm btn-icon-only" onclick="window.jobAgent.closeModal('job-details-modal')">✕</button>
+      </div>
+      <div id="job-details-modal-body" class="modal-body">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer" id="modal-job-footer">
+        <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.closeModal('job-details-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: MANUAL JOB ADD
+       ===================================================================== -->
+  <div id="manual-add-modal" class="modal-overlay">
+    <div class="modal-container" style="max-width: 640px;">
+      <div class="modal-header">
+        <div class="modal-title">➕ Add Custom Job Posting</div>
+        <button class="btn btn-ghost btn-sm btn-icon-only" onclick="window.jobAgent.closeModal('manual-add-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div>
+            <label style="font-size: 0.82rem; font-weight: 700;">Job Title *</label>
+            <input type="text" id="manual-title" class="quick-ingest-input" style="width: 100%; margin-top: 4px;" placeholder="e.g. Werkstudent Microsoft 365 Consulting">
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+            <div>
+              <label style="font-size: 0.82rem; font-weight: 700;">Company *</label>
+              <input type="text" id="manual-company" class="quick-ingest-input" style="width: 100%; margin-top: 4px;" placeholder="e.g. Bechtle / BTC AG">
+            </div>
+            <div>
+              <label style="font-size: 0.82rem; font-weight: 700;">Location *</label>
+              <input type="text" id="manual-location" class="quick-ingest-input" style="width: 100%; margin-top: 4px;" placeholder="e.g. Bremen / Remote">
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.82rem; font-weight: 700;">Application URL</label>
+            <input type="text" id="manual-url" class="quick-ingest-input" style="width: 100%; margin-top: 4px;" placeholder="https://...">
+          </div>
+          <div>
+            <label style="font-size: 0.82rem; font-weight: 700;">Job Description / Key Requirements</label>
+            <textarea id="manual-desc" class="quick-ingest-input" style="width: 100%; min-height: 120px; margin-top: 4px;" placeholder="Paste job description or requirements here..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="window.jobAgent.closeModal('manual-add-modal')">Cancel</button>
+        <button class="btn btn-primary btn-sm" onclick="window.jobAgent.submitManualJob()">Save & Add to Triage</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Core Application Bundle -->
+  <script src="js/app.js"></script>
+</body>
+
+</html>
